@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://tajpharmacy199.github.io/sitemap.xml
