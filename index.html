@@ -104,7 +104,7 @@ footer a{color:#fff}
 <a class="brand" href="./">صيدلية <b>تاچ</b></a>
 <form class="search" id="sf" role="search">
 <label class="sr" for="q">ابحث عن صنف</label>
-<input id="q" type="search" autocomplete="off" placeholder="اكتب اسم الصنف بالإنجليزي… مثال: Panadol">
+<input id="q" type="search" autocomplete="off" placeholder="اكتب اسم الصنف بالعربي أو الإنجليزي… مثال: بانادول أو Panadol">
 <button type="submit">بحث</button>
 </form>
 <button class="cartbtn" id="cartOpen" type="button" aria-label="افتح السلة">
@@ -134,7 +134,7 @@ footer a{color:#fff}
 </div>
 <h2 style="margin-bottom:14px">الطلب ماشي إزاي؟</h2>
 <div class="steps">
-<div class="step"><i>1</i><h3>دوّر على الصنف</h3><p>اكتب اسم الصنف بالإنجليزي زي ما مكتوب على العلبة، وحط اللي محتاجه في السلة.</p></div>
+<div class="step"><i>1</i><h3>دوّر على الصنف</h3><p>اكتب اسم الصنف بالعربي أو بالإنجليزي، زي بانادول أو Panadol، وحط اللي محتاجه في السلة.</p></div>
 <div class="step"><i>2</i><h3>ابعت الطلب على واتساب</h3><p>زرار واحد، والطلب يوصلنا مكتوب بالأصناف والعنوان.</p></div>
 <div class="step"><i>3</i><h3>الصيدلي يأكد ويوصل</h3><p>بنراجع الطلب معاك ونوصله، والدفع عند الاستلام.</p></div>
 </div>
@@ -195,14 +195,34 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const KB={'ض':'q','ص':'w','ث':'e','ق':'r','ف':'t','غ':'y','ع':'u','ه':'i','خ':'o','ح':'p','ش':'a','س':'s','ي':'d','ب':'f','ل':'g','ا':'h','ت':'j','ن':'k','م':'l','ئ':'z','ء':'x','ؤ':'c','ر':'v','ى':'n','ة':'m','إ':'y','أ':'h','آ':'n'};
 const norm=s=>String(s||'').toLowerCase().replace(/[إأآا]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[ًٌٍَُِّْـ]/g,'').replace(/\s+/g,' ').trim();
 const kb=s=>String(s||'').split('').map(c=>KB[c]||c).join('').toLowerCase();
+// Arabic sound-alike search: "بانادول" finds PANADOL (consonant skeleton on both sides)
+const PH={'ب':'b','پ':'b','ت':'t','ث':'s','ج':'g','چ':'g','خ':'k','د':'d','ذ':'s','ر':'r','ز':'s','س':'s','ش':'s','ص':'s','ض':'d','ط':'t','ظ':'s','غ':'g','ف':'f','ڤ':'f','ق':'k','ك':'k','گ':'g','ل':'l','م':'m','ن':'n'};
+const PL={p:'b',v:'f',j:'g',q:'k',c:'k',z:'s'};
+function sk(w){
+  w=String(w||'').toLowerCase().replace(/ph/g,'f').replace(/th/g,'t').replace(/sh/g,'s').replace(/ch/g,'k').replace(/ck/g,'k').replace(/qu/g,'k').replace(/c(?=[eiy])/g,'s').replace(/x/g,'ks');
+  let o='';
+  for(const ch of w){let m=PH[ch]||(/[a-z]/.test(ch)?(PL[ch]||ch):'');if(/[aeiouyhw]/.test(m))m='';if(m&&o[o.length-1]!==m)o+=m;}
+  return o;
+}
+const hasAr=s=>/[\u0600-\u06FF]/.test(s);
 function search(q){
   const only=$('onlyIn').checked;
   const words=norm(q).split(' ').filter(Boolean), alt=kb(q).split(/\s+/).filter(Boolean);
   if(!words.length) return ITEMS.filter(i=>!only||i.s);
   const hit=(i,ws)=>ws.every(w=>i.k.includes(w));
-  const r=ITEMS.filter(i=>(!only||i.s)&&(hit(i,words)||hit(i,alt)));
-  const w0=words[0]; r.sort((a,b)=>(b.k.startsWith(w0)-a.k.startsWith(w0))||(b.s-a.s));
-  return r;
+  const qs=hasAr(q)?q.split(/\s+/).map(sk).filter(x=>x.length>=2):[];
+  const phon=i=>qs.length&&qs.every((x,j)=>j?(i.pl.includes(x)||i.pa.includes(x)):(i.pl.includes(' '+x)||i.pa.includes(' '+x)));
+  const w0=words[0], q0=qs[0]||'';
+  const score=i=>{
+    if(hit(i,words)) return i.k.startsWith(w0)?6:5;
+    if(hit(i,alt)) return 4;
+    if(phon(i)) return i.pl.includes(' '+q0+' ')?3:(i.pl.includes(' '+q0)?2:1);
+    return 0;
+  };
+  const r=[];
+  for(const i of ITEMS){if(only&&!i.s)continue;const v=score(i);if(v)r.push([v,i]);}
+  r.sort((a,b)=>(b[0]-a[0])||(b[1].s-a[1].s));
+  return r.map(x=>x[1]);
 }
 function card(i){
   return '<div class="card"><div class="ph" aria-hidden="true"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="5" rx="1"/><path d="M6 7h12v13a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z"/><path d="M12 11v6M9 14h6"/></svg></div>'+
@@ -266,7 +286,7 @@ $('send').addEventListener('click',send);
 try{const w=JSON.parse(localStorage.getItem('taj-who')||'null');if(w){$('nm').value=w.nm||'';$('ad').value=w.ad||'';$('cd').value=w.cd||'';}}catch(_){}
 count();
 fetch('items.json').then(r=>r.json()).then(a=>{
-  ITEMS=a.map(([c,n,p,s])=>({c,n,p,s,k:norm(n)+' '+String(c).toLowerCase()}));
+  ITEMS=a.map(([c,n,p,s])=>{const t=String(n).split(/[^A-Za-z\u0600-\u06FF]+/).filter(Boolean);return {c,n,p,s,k:norm(n)+' '+String(c).toLowerCase(),pl:' '+t.filter(x=>!hasAr(x)).map(sk).filter(Boolean).join(' ')+' ',pa:' '+t.filter(hasAr).map(sk).filter(Boolean).join(' ')+' '};});
   ITEMS.forEach(i=>byCode.set(i.c,i));
   $('nItems').textContent='+'+(Math.floor(ITEMS.length/1000)*1000).toLocaleString('en');
   render();count();
