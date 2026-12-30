@@ -51,6 +51,8 @@ h2{font-size:28px;margin:0}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
 .card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:8px}
 .ph{aspect-ratio:4/3;border-radius:14px;background:var(--soft);display:flex;align-items:center;justify-content:center;color:#6C8AA3}
+.ph.pic{background:#fff;overflow:hidden}
+.ph.pic img{width:100%;height:100%;object-fit:scale-down;display:block}
 .nm{font-size:16px;font-weight:700;line-height:1.4;color:var(--ink);text-decoration:none;min-height:45px;word-break:break-word}
 .code{font-size:13px;color:#5B6770}
 .prow{display:flex;justify-content:space-between;align-items:center;gap:8px}
@@ -185,7 +187,7 @@ footer a{color:#fff}
 (function(){
 'use strict';
 const WA='201229336955', PAGE=48;
-let ITEMS=[], byCode=new Map(), shown=PAGE, results=[];
+let IMG=new Set(), ITEMS=[], byCode=new Map(), shown=PAGE, results=[];
 const $=id=>document.getElementById(id);
 const store={get(){try{return JSON.parse(localStorage.getItem('taj-cart')||'{}')}catch(_){return {}}},set(v){try{localStorage.setItem('taj-cart',JSON.stringify(v))}catch(_){}}};
 let cart=store.get();
@@ -224,8 +226,12 @@ function search(q){
   r.sort((a,b)=>(b[0]-a[0])||(b[1].s-a[1].s));
   return r.map(x=>x[1]);
 }
+// product photos: img/<code>.jpg, codes listed in images.json; anything else keeps the icon
+function ph(i,svg,big){
+  return IMG.has(String(i.c))?'<div class="ph pic"><img src="img/'+encodeURIComponent(i.c)+'.jpg" alt="'+esc(i.n)+'"'+(big?'':' loading="lazy"')+' decoding="async"></div>':'<div class="ph" aria-hidden="true">'+svg+'</div>';
+}
 function card(i){
-  return '<div class="card"><div class="ph" aria-hidden="true"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="5" rx="1"/><path d="M6 7h12v13a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z"/><path d="M12 11v6M9 14h6"/></svg></div>'+
+  return '<div class="card">'+ph(i,'<svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="5" rx="1"/><path d="M6 7h12v13a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z"/><path d="M12 11v6M9 14h6"/></svg>')+
   '<a class="nm" dir="auto" href="?p='+encodeURIComponent(i.c)+'" data-p="'+esc(i.c)+'">'+esc(i.n)+'</a><span class="code">كود الصنف: '+esc(i.c)+'</span>'+
   '<div class="prow"><span class="price">'+fmt(i.p)+'</span><span class="pill'+(i.s?'':' out')+'">'+(i.s?'متوفر':'نفذ من المخزون')+'</span></div>'+
   (i.s?'<button class="add" type="button" data-add="'+esc(i.c)+'">'+(cart[i.c]?'في السلة ('+cart[i.c]+') +':'أضف للسلة')+'</button>':'<button class="add ask" type="button" data-ask="'+esc(i.c)+'">اسأل عليه على واتساب</button>')+'</div>';
@@ -264,7 +270,7 @@ function productView(c){
   if(!i){sec.hidden=true;$('home').hidden=false;$('products').hidden=false;return;}
   $('home').hidden=true;$('products').hidden=true;sec.hidden=false;
   document.title=i.n+' — صيدلية تاچ';
-  sec.innerHTML='<nav class="crumbs" aria-label="مكانك في الموقع"><a href="./">الرئيسية</a> ‹ <span dir="auto">'+esc(i.n)+'</span></nav><div class="pv"><div class="ph" aria-hidden="true"><svg width="100" height="100" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="5" rx="1"/><path d="M6 7h12v13a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z"/><path d="M12 11v6M9 14h6"/></svg></div><div class="info"><h1 dir="auto">'+esc(i.n)+'</h1><span class="code">كود الصنف: '+esc(c)+'</span><div class="box"><span class="price" style="font-size:32px">'+fmt(i.p)+'</span><span class="pill'+(i.s?'':' out')+'" style="align-self:flex-start">'+(i.s?'متوفر في الصيدلية':'نفذ من المخزون')+'</span>'+(i.s?'<button class="add" type="button" data-add="'+esc(c)+'" style="height:54px;font-size:18px">أضف للسلة</button>':'')+'<a class="btn btn-w" style="justify-content:center;background:var(--soft)" href="https://wa.me/'+WA+'?text='+encodeURIComponent('عايز أسأل على: '+i.n+' (كود '+c+')')+'" target="_blank" rel="noopener">اسأل الصيدلي على واتساب</a></div></div></div>';
+  sec.innerHTML='<nav class="crumbs" aria-label="مكانك في الموقع"><a href="./">الرئيسية</a> ‹ <span dir="auto">'+esc(i.n)+'</span></nav><div class="pv">'+ph(i,'<svg width="100" height="100" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="5" rx="1"/><path d="M6 7h12v13a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z"/><path d="M12 11v6M9 14h6"/></svg>',1)+'<div class="info"><h1 dir="auto">'+esc(i.n)+'</h1><span class="code">كود الصنف: '+esc(c)+'</span><div class="box"><span class="price" style="font-size:32px">'+fmt(i.p)+'</span><span class="pill'+(i.s?'':' out')+'" style="align-self:flex-start">'+(i.s?'متوفر في الصيدلية':'نفذ من المخزون')+'</span>'+(i.s?'<button class="add" type="button" data-add="'+esc(c)+'" style="height:54px;font-size:18px">أضف للسلة</button>':'')+'<a class="btn btn-w" style="justify-content:center;background:var(--soft)" href="https://wa.me/'+WA+'?text='+encodeURIComponent('عايز أسأل على: '+i.n+' (كود '+c+')')+'" target="_blank" rel="noopener">اسأل الصيدلي على واتساب</a></div></div></div>';
   window.scrollTo(0,0);
 }
 document.addEventListener('click',e=>{
@@ -285,7 +291,8 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.class
 $('send').addEventListener('click',send);
 try{const w=JSON.parse(localStorage.getItem('taj-who')||'null');if(w){$('nm').value=w.nm||'';$('ad').value=w.ad||'';$('cd').value=w.cd||'';}}catch(_){}
 count();
-fetch('items.json').then(r=>r.json()).then(a=>{
+Promise.all([fetch('items.json').then(r=>r.json()),fetch('images.json').then(r=>r.ok?r.json():[]).catch(()=>[])]).then(([a,im])=>{
+  IMG=new Set(im.map(String));
   ITEMS=a.map(([c,n,p,s])=>{const t=String(n).split(/[^A-Za-z\u0600-\u06FF]+/).filter(Boolean);return {c,n,p,s,k:norm(n)+' '+String(c).toLowerCase(),pl:' '+t.filter(x=>!hasAr(x)).map(sk).filter(Boolean).join(' ')+' ',pa:' '+t.filter(hasAr).map(sk).filter(Boolean).join(' ')+' '};});
   ITEMS.forEach(i=>byCode.set(i.c,i));
   $('nItems').textContent='+'+(Math.floor(ITEMS.length/1000)*1000).toLocaleString('en');
